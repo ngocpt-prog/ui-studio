@@ -39,26 +39,32 @@
 
   <div id="install" hidden>
     <a class="btn pri" href="https://github.com/ngocpt-prog/ui-studio/releases/latest/download/UIStudio.zip">Tải bộ cài UI Studio</a>
-    <span class="mut">&nbsp;bản 2026.12.03.1006 · 432 MB</span>
+    <span class="mut">&nbsp;bản 2026.12.03.1531 · 122 MB</span>
     <ol>
       <li>Giải nén file vừa tải (chuột phải → <b>Extract All…</b>) vào nơi bạn muốn, ví dụ Desktop.</li>
       <li>Mở folder <b>UI Studio</b> → bấm đúp <code>1. Cai dat (chay 1 lan).bat</code>.</li>
       <li>Cần có trên máy: <b>Google Chrome</b> và <b>Claude Code</b> (ứng dụng Claude desktop) đã đăng nhập tài khoản của bạn.</li>
       <li>Xong: UI Studio tự mở trong Chrome và tự bật mỗi khi mở máy. Trang này cũng tự chuyển vào.</li>
     </ol>
-    <p class="mut">Đã cài rồi nhưng chưa bật? Bấm đúp lối tắt <b>UI Studio</b> trên Desktop — trang này tự nhận ra sau vài giây.
+    <p class="mut"><b>Đã cài rồi?</b> UI Studio không chạy sẵn cho nhẹ máy (không dùng 30 phút thì tự tắt). Bấm nút dưới (Chrome hỏi thì chọn <b>Mở</b>)
+      hoặc bấm đúp lối tắt <b>UI Studio</b> trên Desktop — trang này tự nhận ra sau vài giây.
       Nếu Chrome hỏi cho phép trang truy cập "thiết bị trong mạng cục bộ", bấm <b>Cho phép</b> (chỉ để kiểm tra UI Studio trên máy bạn).</p>
-    <button class="btn gh" id="openAnyway">Tôi đã cài — mở thử</button>
+    <a class="btn gh" href="uistudio://start">Bật UI Studio (đã cài)</a>
   </div>
 </div>
 <script>
 const LOCAL = 'http://localhost:8790';
 const $ = s => document.querySelector(s);
 let shown = false;
+// 03/12: never targetAddressSpace:'local' — localhost is the "loopback" space, Chrome 158 rejects the mismatch
+// ("Failed to fetch") and the page wrongly said "chưa có UI Studio". Plain fetch first, then 'loopback'.
 async function ping() {
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2500);
-  try { const r = await fetch(LOCAL + '/api/ping', { signal: ctl.signal, cache: 'no-store', targetAddressSpace: 'local' }); return r.ok ? await r.json() : null; }
-  catch { return null; } finally { clearTimeout(t); }
+  for (const extra of [{}, { targetAddressSpace: 'loopback' }]) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2500);
+    try { const r = await fetch(LOCAL + '/api/ping', { signal: ctl.signal, cache: 'no-store', ...extra }); if (r.ok) return await r.json(); }
+    catch {} finally { clearTimeout(t); }
+  }
+  return null;
 }
 async function check() {
   const p = await ping();
@@ -70,11 +76,10 @@ async function check() {
     return;
   }
   $('#dot').className = 'dot no';
-  $('#msg').textContent = 'Máy này chưa có UI Studio (hoặc chưa bật).';
+  $('#msg').textContent = 'UI Studio chưa chạy trên máy này — chưa cài, hoặc đã cài nhưng đang tắt.';
   $('#install').hidden = false; $('#ready').hidden = true;
   setTimeout(check, 3000);
 }
-$('#openAnyway').onclick = () => location.href = LOCAL + '/';
 check();
 </script>
 </body>
