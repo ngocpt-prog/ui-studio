@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UI Studio</title>
+<style>
+  :root{--bg:#0d0f14;--panel:#161a22;--line:#262c38;--tx:#e9edf3;--mut:#9aa4b2;--acc:#3ee0ff;--ok:#3ddc97}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(1200px 600px at 20% -10%,#1b2a3a,transparent),var(--bg);color:var(--tx);font:15px/1.6 "Segoe UI",system-ui,sans-serif}
+  .card{width:min(620px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:32px 34px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  h1{margin:0 0 4px;font-size:26px}
+  .sub{color:var(--mut);margin:0 0 22px}
+  .st{display:flex;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:14px;margin-bottom:20px}
+  .dot{width:12px;height:12px;border-radius:50%;background:#f5b942;flex:none;animation:p 1.2s infinite}
+  .dot.ok{background:var(--ok);animation:none}.dot.no{background:#ff6b6b;animation:none}
+  @keyframes p{50%{opacity:.35}}
+  .btn{display:inline-block;padding:11px 20px;border-radius:12px;font-weight:600;text-decoration:none;border:0;cursor:pointer;font-size:15px}
+  .pri{background:linear-gradient(90deg,#3ee0ff,#3ddc97);color:#06222a}
+  .gh{background:transparent;color:var(--tx);border:1px solid var(--line)}
+  ol{padding-left:20px;margin:16px 0}
+  li{margin:6px 0}
+  .mut{color:var(--mut);font-size:13px}
+  [hidden]{display:none!important}
+  code{background:#0b0d12;padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>UI Studio</h1>
+  <p class="sub">Chạy trên máy CỦA BẠN, dùng tài khoản Claude, Chrome, ChatGPT, Figma của chính bạn.</p>
+
+  <div class="st"><i class="dot" id="dot"></i><div id="msg">Đang kiểm tra UI Studio trên máy này…</div></div>
+
+  <div id="ready" hidden>
+    <a class="btn pri" id="open" href="http://localhost:8790/">Mở UI Studio</a>
+    <p class="mut">Lần đầu mở, hộp "Kết nối" tự hiện: chọn Chrome profile của bạn cho ChatGPT và Figma.</p>
+  </div>
+
+  <div id="install" hidden>
+    <a class="btn pri" href="https://github.com/ngocpt-prog/ui-studio/releases/latest/download/UIStudio.zip">Tải bộ cài UI Studio</a>
+    <span class="mut">&nbsp;bản 2026.12.03.1006 · 432 MB</span>
+    <ol>
+      <li>Giải nén file vừa tải (chuột phải → <b>Extract All…</b>) vào nơi bạn muốn, ví dụ Desktop.</li>
+      <li>Mở folder <b>UI Studio</b> → bấm đúp <code>1. Cai dat (chay 1 lan).bat</code>.</li>
+      <li>Cần có trên máy: <b>Google Chrome</b> và <b>Claude Code</b> (ứng dụng Claude desktop) đã đăng nhập tài khoản của bạn.</li>
+      <li>Xong: UI Studio tự mở trong Chrome và tự bật mỗi khi mở máy. Trang này cũng tự chuyển vào.</li>
+    </ol>
+    <p class="mut">Đã cài rồi nhưng chưa bật? Bấm đúp lối tắt <b>UI Studio</b> trên Desktop — trang này tự nhận ra sau vài giây.
+      Nếu Chrome hỏi cho phép trang truy cập "thiết bị trong mạng cục bộ", bấm <b>Cho phép</b> (chỉ để kiểm tra UI Studio trên máy bạn).</p>
+    <button class="btn gh" id="openAnyway">Tôi đã cài — mở thử</button>
+  </div>
+</div>
+<script>
+const LOCAL = 'http://localhost:8790';
+const $ = s => document.querySelector(s);
+let shown = false;
+async function ping() {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2500);
+  try { const r = await fetch(LOCAL + '/api/ping', { signal: ctl.signal, cache: 'no-store', targetAddressSpace: 'local' }); return r.ok ? await r.json() : null; }
+  catch { return null; } finally { clearTimeout(t); }
+}
+async function check() {
+  const p = await ping();
+  if (p && p.ok) {
+    $('#dot').className = 'dot ok';
+    $('#msg').textContent = 'UI Studio đang chạy trên máy này' + (p.version && p.version !== 'dev' ? ' (bản ' + p.version + ')' : '') + ' — đang mở…';
+    $('#install').hidden = true; $('#ready').hidden = false;
+    if (!shown) { shown = true; setTimeout(() => location.href = LOCAL + '/', 1200); }
+    return;
+  }
+  $('#dot').className = 'dot no';
+  $('#msg').textContent = 'Máy này chưa có UI Studio (hoặc chưa bật).';
+  $('#install').hidden = false; $('#ready').hidden = true;
+  setTimeout(check, 3000);
+}
+$('#openAnyway').onclick = () => location.href = LOCAL + '/';
+check();
+</script>
+</body>
+</html>
